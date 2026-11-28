@@ -42,7 +42,7 @@ namespace Shelves.Domain.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Authr");
+                    b.ToTable("Authors");
                 });
 
             modelBuilder.Entity("Shelves.Domain.Book", b =>
@@ -109,19 +109,41 @@ namespace Shelves.Domain.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasFilter("[Email] IS NOT NULL");
+                    b.HasIndex("Email");
 
                     b.HasIndex("NationalID")
                         .IsUnique()
                         .HasFilter("[NationalID] IS NOT NULL");
 
-                    b.HasIndex("PhoneNumber")
-                        .IsUnique()
-                        .HasFilter("[PhoneNumber] IS NOT NULL");
+                    b.HasIndex("PhoneNumber");
 
                     b.ToTable("Clients");
+                });
+
+            modelBuilder.Entity("Shelves.Domain.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AbNormalDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NormalDays")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalMoney")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservationId")
+                        .IsUnique();
+
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("Shelves.Domain.Reservation", b =>
@@ -159,6 +181,15 @@ namespace Shelves.Domain.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Authr");
+                });
+
+            modelBuilder.Entity("Shelves.Domain.Payment", b =>
+                {
+                    b.HasOne("Shelves.Domain.Reservation", null)
+                        .WithOne()
+                        .HasForeignKey("Shelves.Domain.Payment", "ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shelves.Domain.Reservation", b =>

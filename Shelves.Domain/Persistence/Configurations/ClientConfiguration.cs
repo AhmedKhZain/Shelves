@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Shelves.Domain.Persistence.Configurations;
 
-internal class ClientConfiguration : IEntityTypeConfiguration<Client>
+public class ClientConfiguration : IEntityTypeConfiguration<Client>
 {
     public void Configure(EntityTypeBuilder<Client> builder)
     {
