@@ -13,8 +13,7 @@ namespace Shelves.Services.BookUseCase
         Task<ResultOf<Book>> GetBookById(Guid id);
         Task<ResultOf<Book>> DeleteBook(Guid id);
         Task<ResultOf<Book>> UpdateBook(Guid id, string title, string description, int totalCopies, decimal reservationPricePerDay);
-        Task<ResultOf<Book>> ReservingBook(Guid bookId);
-        Task<ResultOf<Book>> ReturningBook(Guid bookId);
+       
     }
     
 }

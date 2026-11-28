@@ -1,17 +1,20 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Shelves.Domain;
+using Shelves.Domain.Common;
 using Shelves.Domain.Persistence;
 using Shelves.Domain.Shared;
 
 namespace Shelves.Services.ClientuseCases;
 
-public class ClientService : IClientServce
+public class ClientService : IClientServce 
 {
     private readonly ShelvesDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ClientService(ShelvesDbContext context)
     {
         _context = context;
+        _unitOfWork = context;
     }
 
     public async Task<ResultOf<Client>> AddClient(string name, string nationalID, string? email = null, string? phoneNumber = null)
@@ -42,9 +45,23 @@ public class ClientService : IClientServce
             return Error.Validation(code: "ClientService.AddClient.DuplicatePhoneNumber", message: $"A client with Phone Number {phoneNumber} already exists.");
         }
 
-        _context.Clients.Add(clientcreationresult.Value!);
-        await _context.SaveChangesAsync();
-        return clientcreationresult;
+        try
+        {
+            await _unitOfWork.StartTransactionAsync();
+            _context.Clients.Add(clientcreationresult.Value!);
+            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.CommitTransactionAsync();
+            return clientcreationresult;
+        }
+        catch 
+        {
+            if (_unitOfWork.IsInTransaction) 
+            {
+                await _unitOfWork.RollBackTransactionAsync();
+            }
+            throw;
+        }
+        
     }
 
     public async Task<ResultOf<List<Client>>> GetAll(
@@ -98,9 +115,23 @@ public class ClientService : IClientServce
             return clientResult.Errors;
         }
         var client = clientResult.Value!;
-        _context.Clients.Remove(client);
-        await _context.SaveChangesAsync();
-        return client;
+        try
+        {
+            await _unitOfWork.StartTransactionAsync();
+            _context.Clients.Remove(client);
+            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.CommitTransactionAsync();
+
+            return client;
+        }
+        catch
+        {
+            if(_unitOfWork.IsInTransaction)
+            {
+                await _unitOfWork.RollBackTransactionAsync();
+            }
+            throw;
+        }
     }
 
 }

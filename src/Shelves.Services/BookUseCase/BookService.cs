@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Shelves.Domain;
+using Shelves.Domain.Common;
 using Shelves.Domain.Persistence;
 using Shelves.Domain.Shared;
 using System;
@@ -12,34 +13,66 @@ namespace Shelves.Services.BookUseCase
     {
 
         private readonly ShelvesDbContext _dbContext;
+        private readonly IUnitOfWork _unitOfWork;
         public BookService(ShelvesDbContext dbContext)
         {
             _dbContext = dbContext;
+            _unitOfWork = dbContext;
         }
 
         public async Task  <ResultOf<Book>> AddBook(string title, string description, int totalCopies, decimal reservationPricePerDay, Guid? authrId)
         {
             Book book = new Book(title, description, totalCopies, reservationPricePerDay, authrId);
-            if (await _dbContext.Books.FirstOrDefaultAsync(b => b.Title == title) != null)
+            if (await _dbContext.Books.AnyAsync(b => b.Title == title) )
             {
                 return Error.Validation(code: "BookService.AddBook.Foundthesametitle", message: $"Book with the same title {title} already exists.");
             }
+            try 
+            {
+                await _unitOfWork.StartTransactionAsync();
 
-            _dbContext.Books.Add(book);
-            await _dbContext.SaveChangesAsync();
-            return book;
+                _dbContext.Books.Add(book);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return book;
+            } 
+            catch 
+            { 
+            if(_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
+           
         }
 
         public async Task<ResultOf<Book>> DeleteBook(Guid id)
         {
-           Book? book = _dbContext.Books.FirstOrDefault(b => b.Id == id);
+           Book? book = await _dbContext.Books.FirstOrDefault(b => b.Id == id);
             if (book == null)
             {
                 return Error.NotFound(code: "BookService.DeleteBook.NotFound", message: $"Book with id {id} not found.");
             }
-            _dbContext.Books.Remove(book);
-            await _dbContext.SaveChangesAsync();
-            return book ;
+
+            try
+            {
+                await _unitOfWork.StartTransactionAsync();
+
+                _dbContext.Books.Remove(book);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return book;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
+         
         }
 
         public async Task<ResultOf<List<Book>>> GetAll(string? title = null, string? description = null, int pageNum = 0, int pageSize = 12)
@@ -76,33 +109,6 @@ namespace Shelves.Services.BookUseCase
             return book;
         }
 
-        public async Task<ResultOf<Book>> ReservingBook(Guid bookId)
-        {
-            Book? book = await _dbContext.Books.FirstOrDefaultAsync(b => b.Id == bookId);
-            if (book == null)
-            {
-                return Error.NotFound(code: "BookService.ReservingBook.InvalidInput", message: "Book ID  is not found.");
-            }
-
-            book.CurrentAvailableCopies -= 1;
-            await _dbContext.SaveChangesAsync();
-            return book;
-        }
-
-        public async Task<ResultOf<Book>> ReturningBook(Guid bookId)
-        {
-            Book? book = await _dbContext.Books.FirstOrDefaultAsync(b => b.Id == bookId);
-            if (book == null)
-            {
-                return Error.NotFound(code: "BookService.ReturningBook.notfound", message: "Book ID  is not found.");
-            }
-
-            book.CurrentAvailableCopies += 1;
-            await _dbContext.SaveChangesAsync();
-            return book;
-        }
-
-        
 
         public async Task<ResultOf<Book>> UpdateBook(Guid id, string title, string description, int totalCopies, decimal reservationPricePerDay)
         {
@@ -111,14 +117,31 @@ namespace Shelves.Services.BookUseCase
             {
                 return Error.NotFound(code: "BookService.UpdateBook.NotFound", message: $"Book with id {id} not found.");
             }
+            try
+            {
+                await _unitOfWork.StartTransactionAsync();
+                int number = totalCopies - book.TotalCopies;
 
-            book.Title = title;
-            book.Description = description;
-            book.TotalCopies = totalCopies;
-            book.ReservationPricePerDay = reservationPricePerDay;
+                book.Title = title;
+                book.Description = description;
+                book.TotalCopies = totalCopies;
+                book.CurrentAvailableCopies += number;
+                book.ReservationPricePerDay = reservationPricePerDay;
 
-            await _dbContext.SaveChangesAsync();
-            return book;
+                
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return book;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
+           
         }
     }
 }

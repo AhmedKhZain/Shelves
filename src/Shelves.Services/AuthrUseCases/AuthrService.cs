@@ -5,15 +5,18 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Shelves.Domain.Common;
 
 namespace Shelves.Services.AuthrUseCases
 {
     public class AuthrService : IAuthrService
     {
         private readonly ShelvesDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         public AuthrService(ShelvesDbContext context)
         {
             _context = context;
+            _unitOfWork = context;
         }
 
         public async Task<ResultOf<Author>> AddAuthr(string name, DateTime? birthDate, string? bio)
@@ -23,9 +26,25 @@ namespace Shelves.Services.AuthrUseCases
             {
                 return Error.Validation("Authr already exists");
             }
-            _context.Authors.Add(authr);
-            await _context.SaveChangesAsync();
-            return authr;
+
+            try
+            {
+                await _unitOfWork.StartTransactionAsync();
+
+                _context.Authors.Add(authr);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return authr;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
+            
         }
 
         public async Task<ResultOf<Author>> DeleteAuthr(Guid id)
@@ -35,15 +54,29 @@ namespace Shelves.Services.AuthrUseCases
             {
                 return Error.NotFound("Authr not found");
             }
-            _context.Authors.Remove(authr);
-            await _context.SaveChangesAsync();
-            return authr;
+            try
+            {
+                await _unitOfWork.StartTransactionAsync();
+
+                _context.Authors.Remove(authr);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return authr;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
         }
 
         public async Task<ResultOf<List<Author>>> GetAll(string? name, int pageNum = 0, int pageSize = 12)
         {
             var query = _context.Authors.AsQueryable();
-            if (!string.IsNullOrEmpty(name))
+            if (!string.IsNullOrWhiteSpace(name))
             {
                 query = query.Where(a => a.Name.Contains(name));
             }
@@ -66,6 +99,7 @@ namespace Shelves.Services.AuthrUseCases
         public async Task<ResultOf<List<Book>>> GetBooksByAuthrId(Guid authrId, int pageNum = 0, int pageSize = 12)
         {
             var books = await _context.Books.Where(b => b.AuthrId == authrId)
+                .AsNoTracking()
                 .Skip(pageNum * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
@@ -80,11 +114,27 @@ namespace Shelves.Services.AuthrUseCases
             {
                 return Error.NotFound("Authr not found");
             }
-            authr.Name = name;
-            authr.BirthDate = birthDate;
-            authr.Bio = bio;
-            await _context.SaveChangesAsync();
-            return authr;
+            try
+            {
+                await _unitOfWork.StartTransactionAsync();
+
+                authr.Name = name;
+                authr.BirthDate = birthDate;
+                authr.Bio = bio;
+                await _context.SaveChan
+
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return authr;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
         }
     }
 }

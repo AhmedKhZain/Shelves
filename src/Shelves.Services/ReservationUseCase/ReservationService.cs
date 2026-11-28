@@ -5,15 +5,18 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Shelves.Domain.Common;
 
 namespace Shelves.Services.ReservationUseCase
 {
     public class ReservationService : IReservationService
     {
         private readonly ShelvesDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         public ReservationService(ShelvesDbContext context)
         {
             _context = context;
+            _unitOfWork = context;
         }
 
         public async Task<ResultOf<Reservation>> AddReservation(Guid clientId, Guid bookId, DateTime endDate)
@@ -33,24 +36,36 @@ namespace Shelves.Services.ReservationUseCase
                 return Error.Failure("Client is not available.");
             }
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
-            var affectedRows = await _context.Books
-                .Where(b => b.Id == bookId && b.CurrentAvailableCopies > 0)
-                .ExecuteUpdateAsync(setters =>
-                    setters.SetProperty(
-                        b => b.CurrentAvailableCopies,
-                        b => b.CurrentAvailableCopies - 1));
-
-            if (affectedRows == 0)
+            try
             {
-                return Error.Failure("Book is not available for reservation.");
-            }
+                await _unitOfWork.StartTransactionAsync();
 
-            _context.Reservations.Add(reservation);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-            return reservation;
+                var affectedRows = await _context.Books
+                    .Where(b => b.Id == bookId && b.CurrentAvailableCopies > 0)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(
+                            b => b.CurrentAvailableCopies,
+                            b => b.CurrentAvailableCopies - 1));
+
+                if (affectedRows == 0)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                    return Error.Failure("Book is not available for reservation.");
+                }
+
+                _context.Reservations.Add(reservation);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return reservation;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+                throw;
+            }
         }
 
         public async Task<ResultOf<List<Reservation>>> GetAllReservations(int pageNum = 0, int pageSize = 12)
@@ -92,19 +107,36 @@ namespace Shelves.Services.ReservationUseCase
                 return Error.NotFound("Reservation not found");
             }
 
-            var updatedRows = await _context.Books
-                .Where(b => b.Id == reservation.BookId)
-                .ExecuteUpdateAsync(setters =>
-                    setters.SetProperty(
-                        b => b.CurrentAvailableCopies,
-                        b => b.CurrentAvailableCopies + 1));
-
-            if (updatedRows == 0)
+          await _unitOfWork.StartTransactionAsync();
+            try
             {
-                return Error.NotFound("Book not found");
-            }
+                var updatedRows = await _context.Books
+                    .Where(b => b.Id == reservation.BookId)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(
+                            b => b.CurrentAvailableCopies,
+                            b => b.CurrentAvailableCopies + 1));
 
-            return reservation;
+                if (updatedRows == 0)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+
+                    return Error.NotFound("Book not found");
+                }
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                return reservation;
+            }
+            catch
+            {
+                if (_unitOfWork.IsInTransaction)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                }
+
+                throw;
+            }
         }
     }
 }
