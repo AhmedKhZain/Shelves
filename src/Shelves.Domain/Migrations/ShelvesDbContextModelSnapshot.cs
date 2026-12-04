@@ -22,7 +22,7 @@ namespace Shelves.Domain.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Shelves.Domain.Authr", b =>
+            modelBuilder.Entity("Shelves.Domain.Author", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -158,7 +158,16 @@ namespace Shelves.Domain.Migrations
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("CurrentReturnStatus")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsReturned")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("StartDate")
@@ -175,7 +184,7 @@ namespace Shelves.Domain.Migrations
 
             modelBuilder.Entity("Shelves.Domain.Book", b =>
                 {
-                    b.HasOne("Shelves.Domain.Authr", "Authr")
+                    b.HasOne("Shelves.Domain.Author", "Authr")
                         .WithMany("Books")
                         .HasForeignKey("AuthrId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -211,7 +220,7 @@ namespace Shelves.Domain.Migrations
                     b.Navigation("Client");
                 });
 
-            modelBuilder.Entity("Shelves.Domain.Authr", b =>
+            modelBuilder.Entity("Shelves.Domain.Author", b =>
                 {
                     b.Navigation("Books");
                 });

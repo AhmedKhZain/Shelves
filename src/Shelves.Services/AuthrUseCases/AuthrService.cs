@@ -121,7 +121,6 @@ namespace Shelves.Services.AuthrUseCases
                 authr.Name = name;
                 authr.BirthDate = birthDate;
                 authr.Bio = bio;
-                await _context.SaveChan
 
                 await _unitOfWork.SaveChangesAsync();
                 await _unitOfWork.CommitTransactionAsync();

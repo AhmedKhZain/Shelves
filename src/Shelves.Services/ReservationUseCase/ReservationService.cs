@@ -6,22 +6,25 @@ using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Shelves.Domain.Common;
+using Shelves.Services.PaymentCases;
 
 namespace Shelves.Services.ReservationUseCase
 {
     public class ReservationService : IReservationService
     {
         private readonly ShelvesDbContext _context;
+        private readonly PaymentService _paymentService;
         private readonly IUnitOfWork _unitOfWork;
-        public ReservationService(ShelvesDbContext context)
+        public ReservationService(ShelvesDbContext context, PaymentService paymentService)
         {
             _context = context;
+            _paymentService = paymentService;
             _unitOfWork = context;
         }
 
         public async Task<ResultOf<Reservation>> AddReservation(Guid clientId, Guid bookId, DateTime endDate)
         {
-            var reservation = new Reservation(bookId, clientId, endDate);
+            var reservation = new Reservation(endDate,bookId, clientId);
 
             if (reservation.StartDate >= reservation.EndDate)
             {
@@ -96,11 +99,9 @@ namespace Shelves.Services.ReservationUseCase
             return reservations;
         }
 
-        public async Task<ResultOf<Reservation>> ReturnReservation(Guid id)
+        public async Task<ResultOf<(Reservation Reservation, decimal TotalMoney)>> ReturnReservation(Guid id)
         {
-            var reservation = await _context.Reservations
-         .AsNoTracking()
-         .FirstOrDefaultAsync(r => r.Id == id);
+            var reservation = await _context.Reservations.FirstOrDefaultAsync(r => r.Id == id);
 
             if (reservation == null)
             {
@@ -116,7 +117,12 @@ namespace Shelves.Services.ReservationUseCase
                         setters.SetProperty(
                             b => b.CurrentAvailableCopies,
                             b => b.CurrentAvailableCopies + 1));
+                reservation.ReturnDate = DateTime.UtcNow;
 
+              
+                reservation.IsReturned = true;
+               decimal   payment = await _paymentService.CreatePayment(reservation.Id);
+                ///////////////////////////////////////////
                 if (updatedRows == 0)
                 {
                     await _unitOfWork.RollBackTransactionAsync();
@@ -126,7 +132,7 @@ namespace Shelves.Services.ReservationUseCase
 
                 await _unitOfWork.CommitTransactionAsync();
 
-                return reservation;
+                return (reservation, payment);
             }
             catch
             {
@@ -137,6 +143,8 @@ namespace Shelves.Services.ReservationUseCase
 
                 throw;
             }
+
+            
         }
     }
 }

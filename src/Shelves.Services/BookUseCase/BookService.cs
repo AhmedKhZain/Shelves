@@ -49,7 +49,7 @@ namespace Shelves.Services.BookUseCase
 
         public async Task<ResultOf<Book>> DeleteBook(Guid id)
         {
-           Book? book = await _dbContext.Books.FirstOrDefault(b => b.Id == id);
+           Book? book = await _dbContext.Books.FirstOrDefaultAsync(b => b.Id == id);
             if (book == null)
             {
                 return Error.NotFound(code: "BookService.DeleteBook.NotFound", message: $"Book with id {id} not found.");

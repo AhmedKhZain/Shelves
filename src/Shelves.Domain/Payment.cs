@@ -13,9 +13,5 @@ namespace Shelves.Domain
 
         public Guid ReservationId { get; init;}
 
-
-        public Payment (decimal)
-        { }
-
     }
 }

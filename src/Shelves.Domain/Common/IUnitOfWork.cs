@@ -3,9 +3,14 @@
 public interface IUnitOfWork
 {
     bool IsInTransaction { get; }
-    Task StartTransactionAsync();
+
     Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default);
-    Task CommitTransactionAsync();
+
+    Task StartTransactionAsync();
+
+    Task CommitTransactionAsync(
+        CancellationToken cancellationToken = default);
+
     Task RollBackTransactionAsync();
 }

@@ -13,7 +13,7 @@ public interface IReservationService
     Task<ResultOf<List<Reservation>>> GetReservationsByClientId(Guid clientId, int pageNum = 0, int pageSize = 12);
     Task<ResultOf<List<Reservation>>> GetAllReservationsByBookId(Guid bookId, int pageNum = 0, int pageSize = 12);
     Task<ResultOf<Reservation>> GetReservationById(Guid id);
-    Task<ResultOf<Reservation>> ReturnReservation(Guid id);
+    Task<ResultOf<(Reservation Reservation, decimal TotalMoney)>> ReturnReservation(Guid id);
 
 
 
