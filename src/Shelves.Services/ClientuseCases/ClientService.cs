@@ -6,7 +6,7 @@ using Shelves.Domain.Shared;
 
 namespace Shelves.Services.ClientuseCases;
 
-public class ClientService : IClientServce 
+public class ClientService : IClientService
 {
     private readonly ShelvesDbContext _context;
     private readonly IUnitOfWork _unitOfWork;

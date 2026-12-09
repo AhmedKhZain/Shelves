@@ -8,8 +8,8 @@ namespace Shelves.API.Controllers
     [ApiController]
     public class ClientController : BaseApiController
     {
-        private readonly IClientServce _clientServce;
-        public ClientController(IClientServce clientServce) : base()
+        private readonly IClientService _clientServce;
+        public ClientController(IClientService clientServce) : base()
         {
             _clientServce = clientServce;
         }

@@ -175,10 +175,6 @@ namespace Shelves.Domain.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookId");
-
-                    b.HasIndex("ClientId");
-
                     b.ToTable("Reservations");
                 });
 
@@ -199,25 +195,6 @@ namespace Shelves.Domain.Migrations
                         .HasForeignKey("Shelves.Domain.Payment", "ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("Shelves.Domain.Reservation", b =>
-                {
-                    b.HasOne("Shelves.Domain.Book", "Book")
-                        .WithMany()
-                        .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Shelves.Domain.Client", "Client")
-                        .WithMany()
-                        .HasForeignKey("ClientId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Book");
-
-                    b.Navigation("Client");
                 });
 
             modelBuilder.Entity("Shelves.Domain.Author", b =>
